@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IMA — Suivi Retours</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{--bg:#f5f4f0;--surface:#fff;--surface2:#f0efe9;--border:rgba(0,0,0,0.1);--border2:rgba(0,0,0,0.18);--text:#1a1a18;--text2:#6b6b65;--text3:#9b9b93;--accent:#1a4fd6;--accent-light:#e8eefb;--orange:#c4620a;--orange-light:#fdf0e6;--red:#b52828;--red-light:#fdeaea;--green:#2a7a3b;--green-light:#e8f5eb;--gray-light:#f0efe9;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh}
+  header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;height:52px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+  .logo{font-size:15px;font-weight:600;letter-spacing:-0.02em;display:flex;align-items:center;gap:8px}
+  .logo-dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+  .logo-home{font-size:12px;color:var(--text3);text-decoration:none;padding:4px 8px;border-radius:6px}
+  .logo-home:hover{background:var(--surface2)}
+  .header-actions{display:flex;gap:8px;align-items:center}
+  .main{padding:20px 24px;max-width:1400px;margin:0 auto}
+  .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+  .stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 16px}
+  .stat-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+  .stat-val{font-size:26px;font-weight:600;letter-spacing:-0.03em}
+  .stat-val.blue{color:var(--accent)} .stat-val.orange{color:var(--orange)} .stat-val.red{color:var(--red)} .stat-val.green{color:var(--green)}
+  .toolbar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+  .toolbar input,.toolbar select{height:34px;padding:0 10px;border:1px solid var(--border2);border-radius:7px;background:var(--surface);color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;outline:none}
+  .toolbar input{flex:1;min-width:160px}
+  .toolbar input:focus,.toolbar select:focus{border-color:var(--accent)}
+  .view-toggle{display:flex;border:1px solid var(--border2);border-radius:7px;overflow:hidden}
+  .view-btn{height:34px;padding:0 12px;border:none;background:var(--surface);color:var(--text2);font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:5px}
+  .view-btn:first-child{border-right:1px solid var(--border2)}
+  .view-btn.active{background:var(--accent);color:#fff}
+  .view-btn:hover:not(.active){background:var(--surface2)}
+  .btn{height:34px;padding:0 14px;border:1px solid var(--border2);border-radius:7px;background:var(--surface);color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .btn:hover{background:var(--surface2)} .btn:disabled{opacity:.5;cursor:default}
+  .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)} .btn.primary:hover{background:#1540b0}
+  .btn.excel{background:#1d6f42;color:#fff;border-color:#1d6f42} .btn.excel:hover{background:#165a35}
+  .table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+  table{width:100%;border-collapse:collapse;min-width:860px}
+  thead th{background:var(--surface2);padding:9px 12px;text-align:left;font-size:11px;font-weight:600;color:var(--text3);letter-spacing:.05em;text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap}
+  tbody td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+  tbody tr:last-child td{border-bottom:none} tbody tr:hover td{background:#fafaf8}
+  /* Kanban */
+  .kanban{display:none;gap:10px;overflow-x:auto;padding-bottom:16px}
+  .kanban.active{display:flex}
+  .kanban-col{flex:0 0 220px;min-width:220px}
+  .kanban-col-header{padding:8px 12px;border-radius:8px 8px 0 0;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;display:flex;align-items:center;justify-content:space-between}
+  .kanban-col-count{font-size:11px;font-weight:500;padding:1px 7px;border-radius:10px;background:rgba(0,0,0,0.1)}
+  .kanban-col-body{background:var(--surface2);border-radius:0 0 8px 8px;padding:8px;min-height:200px;display:flex;flex-direction:column;gap:8px}
+  .kanban-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;cursor:pointer;transition:box-shadow .15s}
+  .kanban-card:hover{box-shadow:0 2px 8px rgba(0,0,0,0.08)}
+  .kanban-card-title{font-size:13px;font-weight:500;margin-bottom:6px;line-height:1.4}
+  .kanban-card-meta{display:flex;flex-direction:column;gap:4px}
+  .kanban-card-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  /* Badges */
+  .badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:500;padding:3px 8px;border-radius:20px;white-space:nowrap}
+  .badge .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+  .badge.attente{background:var(--orange-light);color:var(--orange)} .badge.attente .dot{background:var(--orange)}
+  .badge.relance{background:var(--red-light);color:var(--red)} .badge.relance .dot{background:var(--red)}
+  .badge.retour{background:var(--green-light);color:var(--green)} .badge.retour .dot{background:var(--green)}
+  .badge.clos{background:var(--gray-light);color:var(--text2)} .badge.clos .dot{background:var(--text3)}
+  .service-tag{background:var(--accent-light);color:var(--accent);font-size:11px;font-weight:500;padding:2px 8px;border-radius:20px;white-space:nowrap}
+  .delay{font-family:'DM Mono',monospace;font-size:12px}
+  .delay.urgent{color:var(--red);font-weight:500} .delay.warn{color:var(--orange)} .delay.ok{color:var(--text3)}
+  .actions{display:flex;gap:4px}
+  .icon-btn{width:28px;height:28px;border:1px solid var(--border);border-radius:6px;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px}
+  .icon-btn:hover{background:var(--surface2);border-color:var(--border2)}
+  .empty-row td{text-align:center;padding:48px;color:var(--text3);font-size:14px}
+  .loading{text-align:center;padding:48px;color:var(--text3);font-size:13px}
+  .spinner{width:20px;height:20px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;display:inline-block;margin-right:8px;vertical-align:middle}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--text);color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;z-index:999;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+  .toast.show{opacity:1}
+  .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:100;align-items:center;justify-content:center;padding:16px}
+  .modal-bg.open{display:flex}
+  .modal{background:var(--surface);border-radius:14px;border:1px solid var(--border2);padding:22px 26px;width:min(560px,100%);max-height:92vh;overflow-y:auto}
+  .modal h3{font-size:16px;font-weight:600;margin-bottom:18px;letter-spacing:-0.02em}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+  .form-row.full{grid-template-columns:1fr}
+  .form-group{display:flex;flex-direction:column;gap:5px}
+  .form-group label{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.05em}
+  .form-group input,.form-group select,.form-group textarea{font-family:'DM Sans',sans-serif;font-size:13px;padding:8px 10px;border:1px solid var(--border2);border-radius:7px;background:var(--surface);color:var(--text);outline:none}
+  .form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--accent)}
+  .form-group textarea{resize:vertical;min-height:72px}
+  .retour-box{background:var(--surface2);border-radius:8px;padding:12px 14px;margin:10px 0}
+  .retour-box p{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
+  .retour-box textarea{font-family:'DM Sans',sans-serif;font-size:13px;padding:8px 10px;border:1px solid var(--border2);border-radius:7px;background:var(--surface);color:var(--text);outline:none;resize:vertical;min-height:72px;width:100%}
+  .retour-box textarea:focus{border-color:var(--accent)}
+  .modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;padding-top:16px;border-top:1px solid var(--border)}
+  .detail-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.2);z-index:99}
+  .detail-bg.open{display:block}
+  .detail-panel{position:fixed;right:0;top:0;bottom:0;width:380px;background:var(--surface);border-left:1px solid var(--border2);z-index:100;overflow-y:auto;padding:20px;transform:translateX(100%);transition:transform .2s ease}
+  .detail-panel.open{transform:translateX(0)}
+  .detail-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px}
+  .detail-title{font-size:15px;font-weight:600;line-height:1.4}
+  .detail-close{width:30px;height:30px;border:1px solid var(--border);border-radius:6px;background:transparent;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-left:8px}
+  .detail-close:hover{background:var(--surface2)}
+  .detail-row{margin-bottom:14px}
+  .detail-row .lbl{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+  .detail-row .val{font-size:13px;color:var(--text);line-height:1.5}
+  .detail-divider{border:none;border-top:1px solid var(--border);margin:16px 0}
+  .detail-actions{display:flex;gap:8px;margin-top:18px}
+  @media(max-width:640px){.stats{grid-template-columns:1fr 1fr}.form-row{grid-template-columns:1fr}.detail-panel{width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <a href="/" class="logo-home">← IMA</a>
+    <span class="logo-dot"></span>
+    Suivi Retours
+  </div>
+  <div class="header-actions">
+    <button class="btn excel" onclick="exportExcel()">⬇ Export Excel</button>
+    <button class="btn primary" onclick="openModal()">+ Nouveau suivi</button>
+  </div>
+</header>
+<div class="main">
+  <div class="stats" id="stats">
+    <div class="stat"><div class="stat-label">Total</div><div class="stat-val blue">—</div></div>
+    <div class="stat"><div class="stat-label">En attente</div><div class="stat-val orange">—</div></div>
+    <div class="stat"><div class="stat-label">À relancer</div><div class="stat-val red">—</div></div>
+    <div class="stat"><div class="stat-label">Clôturés</div><div class="stat-val green">—</div></div>
+  </div>
+  <div class="toolbar">
+    <input type="text" id="search" placeholder="Rechercher...">
+    <select id="filterStatut"><option value="">Tous les statuts</option><option value="attente">En attente</option><option value="relance">À relancer</option><option value="retour">Retour reçu</option><option value="clos">Clôturé</option></select>
+    <select id="filterService"><option value="">Tous les services</option></select>
+    <div class="view-toggle">
+      <button class="view-btn active" id="btnTable" onclick="setView('table')">☰ Tableau</button>
+      <button class="view-btn" id="btnKanban" onclick="setView('kanban')">⬛ Kanban</button>
+    </div>
+    <button class="btn" onclick="loadData()">↻</button>
+  </div>
+  <div id="tableView">
+    <div class="table-wrap" style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Sujet</th><th>Pour qui</th><th>À qui</th><th>Service</th><th>Envoyé le</th><th>Délai</th><th>Statut</th><th>Retour</th><th>Clôturé le</th><th></th></tr></thead>
+        <tbody id="tbody"><tr><td colspan="10" class="loading"><span class="spinner"></span>Chargement...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="kanban" id="kanbanView"></div>
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3 id="modalTitle">Nouveau suivi</h3>
+    <div class="form-row">
+      <div class="form-group"><label>Pour qui (bénéficiaire)</label><input type="text" id="fPourQui" placeholder="ex: Équipe RH"></div>
+      <div class="form-group"><label>À qui (destinataire)</label><input type="text" id="fAQui" placeholder="ex: Jean Dupont"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Service</label><input type="text" id="fService" placeholder="ex: Comptabilité" list="serviceList"><datalist id="serviceList"></datalist></div>
+      <div class="form-group"><label>Date d'envoi</label><input type="date" id="fDate"></div>
+    </div>
+    <div class="form-row full"><div class="form-group"><label>Détail du sujet</label><textarea id="fSujet" placeholder="Décrivez précisément la demande..."></textarea></div></div>
+    <div class="form-row">
+      <div class="form-group"><label>Statut</label><select id="fStatut"><option value="attente">En attente</option><option value="relance">À relancer</option><option value="retour">Retour reçu</option><option value="clos">Clôturé</option></select></div>
+      <div class="form-group"><label>Date de clôture</label><input type="date" id="fClos"></div>
+    </div>
+    <div class="retour-box"><p>Retour reçu / notes de suivi</p><textarea id="fRetour" placeholder="Résumé du retour obtenu..."></textarea></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">Annuler</button>
+      <button class="btn primary" id="saveBtn" onclick="saveItem()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+<div class="detail-bg" id="detailBg" onclick="closeDetail()"></div>
+<div class="detail-panel" id="detailPanel">
+  <div class="detail-header"><div class="detail-title" id="dTitle"></div><button class="detail-close" onclick="closeDetail()">✕</button></div>
+  <div id="dContent"></div>
+  <div class="detail-actions">
+    <button class="btn primary" id="dEditBtn">Modifier</button>
+    <button class="btn" id="dDeleteBtn" style="color:var(--red);border-color:var(--red)">Supprimer</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const SUPABASE_URL='https://pamhwdrlxwmcalgsdbpj.supabase.co';
+const SUPABASE_KEY='sb_publishable_wg0AcacXdSk5BbTQzObgcw_Q1htV_DF';
+let items=[],editId=null,detailId=null,currentView='table';
+
+const STATUTS=['attente','relance','retour','clos'];
+const STATUT_LABELS={attente:'En attente',relance:'À relancer',retour:'Retour reçu',clos:'Clôturé'};
+const KANBAN_COLORS={attente:'#c4620a',relance:'#b52828',retour:'#2a7a3b',clos:'#6b6b65'};
+const KANBAN_BG={attente:'#fdf0e6',relance:'#fdeaea',retour:'#e8f5eb',clos:'#f0efe9'};
+
+async function api(method,path,body){
+  const res=await fetch(`${SUPABASE_URL}/rest/v1/${path}`,{method,headers:{'apikey':SUPABASE_KEY,'Authorization':`Bearer ${SUPABASE_KEY}`,'Content-Type':'application/json','Prefer':method==='POST'||method==='PATCH'?'return=representation':''},body:body?JSON.stringify(body):undefined});
+  if(!res.ok) throw new Error(await res.text());
+  if(res.status===204) return null;
+  return res.json();
+}
+
+async function loadData(){
+  try{document.getElementById('tbody').innerHTML=`<tr><td colspan="10" class="loading"><span class="spinner"></span>Chargement...</td></tr>`;items=await api('GET','suivis?order=created_at.desc');render();}
+  catch(e){document.getElementById('tbody').innerHTML=`<tr><td colspan="10" class="empty-row" style="color:var(--red)">Erreur de connexion.</td></tr>`;showToast('Erreur : '+e.message);}
+}
+
+function daysDiff(d){return d?Math.floor((new Date()-new Date(d+'T12:00'))/86400000):null;}
+function fmtDate(d){return d?new Date(d+'T12:00').toLocaleDateString('fr-BE',{day:'2-digit',month:'2-digit',year:'numeric'}):'—'}
+function fmtDateShort(d){return d?new Date(d+'T12:00').toLocaleDateString('fr-BE',{day:'2-digit',month:'2-digit'}):'—'}
+function delayHtml(days,s){if(s==='clos'||s==='retour'||days===null)return '<span class="delay ok">—</span>';if(days>14)return `<span class="delay urgent">⚑ ${days}j</span>`;if(days>7)return `<span class="delay warn">${days}j</span>`;return `<span class="delay ok">${days}j</span>`;}
+function badgeHtml(s){return `<span class="badge ${s}"><span class="dot"></span>${STATUT_LABELS[s]||s}</span>`;}
+
+function getFiltered(){
+  const q=document.getElementById('search').value.toLowerCase(),fs=document.getElementById('filterStatut').value,fsv=document.getElementById('filterService').value;
+  return items.filter(i=>{const txt=((i.pour_qui||'')+(i.a_qui||'')+(i.service||'')+(i.sujet||'')+(i.retour||'')).toLowerCase();return(!q||txt.includes(q))&&(!fs||i.statut===fs)&&(!fsv||i.service===fsv);});
+}
+
+function renderStats(){
+  const t=items.length,a=items.filter(i=>i.statut==='attente').length,r=items.filter(i=>i.statut==='relance').length,c=items.filter(i=>i.statut==='clos').length;
+  document.getElementById('stats').innerHTML=`<div class="stat"><div class="stat-label">Total</div><div class="stat-val blue">${t}</div></div><div class="stat"><div class="stat-label">En attente</div><div class="stat-val orange">${a}</div></div><div class="stat"><div class="stat-label">À relancer</div><div class="stat-val red">${r}</div></div><div class="stat"><div class="stat-label">Clôturés</div><div class="stat-val green">${c}</div></div>`;
+}
+
+function renderTable(){
+  const filtered=getFiltered(),tbody=document.getElementById('tbody');
+  if(!filtered.length){tbody.innerHTML=`<tr><td colspan="10" class="empty-row">Aucun suivi trouvé</td></tr>`;return;}
+  const services=[...new Set(items.map(i=>i.service).filter(Boolean))].sort();
+  const sel=document.getElementById('filterService'),cur=sel.value;
+  sel.innerHTML='<option value="">Tous les services</option>'+services.map(s=>`<option value="${s}"${s===cur?' selected':''}>${s}</option>`).join('');
+  document.getElementById('serviceList').innerHTML=services.map(s=>`<option value="${s}">`).join('');
+  tbody.innerHTML=filtered.map(item=>{
+    const days=daysDiff(item.date_envoi);
+    const ss=item.sujet||'';const sl=ss.length>52?ss.slice(0,52)+'…':ss||'—';
+    const rs=item.retour?(item.retour.length>45?item.retour.slice(0,45)+'…':item.retour):'<span style="color:var(--text3)">—</span>';
+    return `<tr style="cursor:pointer" onclick="openDetail(${item.id})"><td style="max-width:220px" title="${ss}">${sl}</td><td>${item.pour_qui||'—'}</td><td>${item.a_qui||'—'}</td><td>${item.service?`<span class="service-tag">${item.service}</span>`:'—'}</td><td style="white-space:nowrap">${fmtDate(item.date_envoi)}</td><td>${delayHtml(days,item.statut)}</td><td>${badgeHtml(item.statut)}</td><td style="max-width:160px;font-size:12px;color:var(--text2)">${rs}</td><td style="white-space:nowrap;font-size:12px;color:var(--text3)">${fmtDateShort(item.date_clos)}</td><td onclick="event.stopPropagation()"><div class="actions"><button class="icon-btn" onclick="editItem(${item.id})">✏</button><button class="icon-btn" style="color:var(--red)" onclick="deleteItem(${item.id})">✕</button></div></td></tr>`;
+  }).join('');
+}
+
+function renderKanban(){
+  const filtered=getFiltered(),kb=document.getElementById('kanbanView');
+  kb.innerHTML=STATUTS.map(statut=>{
+    const cards=filtered.filter(i=>i.statut===statut),color=KANBAN_COLORS[statut],bg=KANBAN_BG[statut];
+    return `<div class="kanban-col"><div class="kanban-col-header" style="background:${bg};color:${color}"><span>${STATUT_LABELS[statut]}</span><span class="kanban-col-count">${cards.length}</span></div><div class="kanban-col-body">${cards.length===0?`<div style="text-align:center;padding:20px;color:var(--text3);font-size:12px">Aucun suivi</div>`:''}${cards.map(item=>`<div class="kanban-card" onclick="openDetail(${item.id})"><div class="kanban-card-title">${item.sujet||'(sans titre)'}</div><div class="kanban-card-meta"><div class="kanban-card-row"><span style="font-size:11px;color:var(--text3)">${item.service?`<span class="service-tag">${item.service}</span>`:''}</span><span style="font-size:11px;color:var(--text3)">${delayHtml(daysDiff(item.date_envoi),item.statut)}</span></div>${item.pour_qui||item.a_qui?`<div style="font-size:11px;color:var(--text3);margin-top:2px">${[item.pour_qui,item.a_qui].filter(Boolean).join(' → ')}</div>`:''}</div></div>`).join('')}</div></div>`;
+  }).join('');
+}
+
+function render(){
+  renderStats();
+  const services=[...new Set(items.map(i=>i.service).filter(Boolean))].sort();
+  const sel=document.getElementById('filterService'),cur=sel.value;
+  sel.innerHTML='<option value="">Tous les services</option>'+services.map(s=>`<option value="${s}"${s===cur?' selected':''}>${s}</option>`).join('');
+  document.getElementById('serviceList').innerHTML=services.map(s=>`<option value="${s}">`).join('');
+  if(currentView==='table') renderTable();
+  else renderKanban();
+}
+
+function setView(v){
+  currentView=v;
+  document.getElementById('btnTable').classList.toggle('active',v==='table');
+  document.getElementById('btnKanban').classList.toggle('active',v==='kanban');
+  document.getElementById('tableView').style.display=v==='table'?'block':'none';
+  document.getElementById('kanbanView').classList.toggle('active',v==='kanban');
+  render();
+}
+
+function exportExcel(){
+  const data=items.map(i=>({'Sujet':i.sujet||'','Pour qui':i.pour_qui||'','À qui':i.a_qui||'','Service':i.service||'','Date envoi':i.date_envoi||'','Statut':STATUT_LABELS[i.statut]||i.statut||'','Retour':i.retour||'','Date clôture':i.date_clos||''}));
+  const ws=XLSX.utils.json_to_sheet(data);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Suivi Retours');
+  ws['!cols']=[{wch:40},{wch:15},{wch:15},{wch:15},{wch:12},{wch:14},{wch:40},{wch:12}];
+  XLSX.writeFile(wb,`IMA_SuiviRetours_${new Date().toISOString().slice(0,10)}.xlsx`);
+  showToast('Export Excel téléchargé ✓');
+}
+
+function openModal(item){
+  editId=item?item.id:null;
+  document.getElementById('modalTitle').textContent=item?'Modifier le suivi':'Nouveau suivi';
+  document.getElementById('fPourQui').value=item?.pour_qui||'';
+  document.getElementById('fAQui').value=item?.a_qui||'';
+  document.getElementById('fService').value=item?.service||'';
+  document.getElementById('fDate').value=item?.date_envoi||new Date().toISOString().slice(0,10);
+  document.getElementById('fSujet').value=item?.sujet||'';
+  document.getElementById('fStatut').value=item?.statut||'attente';
+  document.getElementById('fRetour').value=item?.retour||'';
+  document.getElementById('fClos').value=item?.date_clos||'';
+  document.getElementById('modalBg').classList.add('open');
+}
+function closeModal(){document.getElementById('modalBg').classList.remove('open');editId=null;}
+
+async function saveItem(){
+  const btn=document.getElementById('saveBtn');btn.disabled=true;btn.textContent='Enregistrement...';
+  const payload={pour_qui:document.getElementById('fPourQui').value.trim(),a_qui:document.getElementById('fAQui').value.trim(),service:document.getElementById('fService').value.trim(),date_envoi:document.getElementById('fDate').value||null,sujet:document.getElementById('fSujet').value.trim(),statut:document.getElementById('fStatut').value,retour:document.getElementById('fRetour').value.trim(),date_clos:document.getElementById('fClos').value||null};
+  try{if(editId){await api('PATCH',`suivis?id=eq.${editId}`,payload);showToast('Suivi mis à jour ✓');}else{await api('POST','suivis',payload);showToast('Suivi ajouté ✓');}closeModal();await loadData();}
+  catch(e){showToast('Erreur : '+e.message);}finally{btn.disabled=false;btn.textContent='Enregistrer';}
+}
+
+function editItem(id){const item=items.find(i=>i.id===id);if(item)openModal(item);}
+async function deleteItem(id){if(!confirm('Supprimer ce suivi ?'))return;try{await api('DELETE',`suivis?id=eq.${id}`);showToast('Suivi supprimé');if(detailId===id)closeDetail();await loadData();}catch(e){showToast('Erreur : '+e.message);}}
+
+function openDetail(id){
+  const item=items.find(i=>i.id===id);if(!item)return;detailId=id;
+  document.getElementById('dTitle').textContent=item.sujet||'(sans titre)';
+  document.getElementById('dContent').innerHTML=`<div class="detail-row"><div class="lbl">Statut</div><div class="val">${badgeHtml(item.statut)}</div></div><div class="detail-row"><div class="lbl">Pour qui</div><div class="val">${item.pour_qui||'—'}</div></div><div class="detail-row"><div class="lbl">Destinataire</div><div class="val">${item.a_qui||'—'}</div></div><div class="detail-row"><div class="lbl">Service</div><div class="val">${item.service?`<span class="service-tag">${item.service}</span>`:'—'}</div></div><div class="detail-row"><div class="lbl">Date d'envoi</div><div class="val">${fmtDate(item.date_envoi)}</div></div>${item.statut!=='clos'&&item.statut!=='retour'?`<div class="detail-row"><div class="lbl">Délai</div><div class="val">${delayHtml(daysDiff(item.date_envoi),item.statut)}</div></div>`:''}<hr class="detail-divider"><div class="detail-row"><div class="lbl">Détail du sujet</div><div class="val" style="line-height:1.6">${item.sujet||'—'}</div></div>${item.retour?`<hr class="detail-divider"><div class="detail-row"><div class="lbl">Retour / notes</div><div class="val" style="line-height:1.6">${item.retour}</div></div>`:''}${item.date_clos?`<div class="detail-row"><div class="lbl">Clôturé le</div><div class="val">${fmtDate(item.date_clos)}</div></div>`:''}`;
+  document.getElementById('dEditBtn').onclick=()=>{closeDetail();editItem(id);};
+  document.getElementById('dDeleteBtn').onclick=()=>deleteItem(id);
+  document.getElementById('detailBg').classList.add('open');document.getElementById('detailPanel').classList.add('open');
+}
+function closeDetail(){detailId=null;document.getElementById('detailBg').classList.remove('open');document.getElementById('detailPanel').classList.remove('open');}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);}
+
+document.getElementById('search').oninput=render;
+document.getElementById('filterStatut').onchange=render;
+document.getElementById('filterService').onchange=render;
+document.getElementById('modalBg').onclick=e=>{if(e.target===e.currentTarget)closeModal();};
+loadData();
+</script>
+</body>
+</html>
